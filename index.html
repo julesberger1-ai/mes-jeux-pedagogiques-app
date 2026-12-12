@@ -3380,6 +3380,16 @@ function finBulle(){const sr=secondesRestantes(),cle=jour()+':'+(+store.get('bon
 {const g0=go;go=function(){const r=g0.apply(this,arguments);try{finSablier();}catch(e){}return r;};}
 setInterval(()=>{try{finSablier();}catch(e){}},10000);
 window.__fin={ecran:()=>ECRAN,openMath:()=>openMath(),lim:()=>limiteAtteinte()};
+// Espace parent : quitter l'app (autre app, écran verrouillé, retour à l'accueil du téléphone) referme l'Espace parent
+// s'il y a un code ; au retour, le code est redemandé (décision du parent, 12 décembre 2026).
+let P_REPRISE=null;
+function parentQuitte(){if(!P_ECRANS.includes(ECRAN)||!raw.get('pin',''))return;P_REPRISE=ECRAN;PARENT_OK=false;
+  document.querySelectorAll('.modal').forEach(m=>m.remove());go('who');}
+function parentRevient(){if(!P_REPRISE||document.visibilityState==='hidden')return;const e=P_REPRISE;P_REPRISE=null;
+  if(document.querySelector('.modal'))return;demanderCode(()=>{PARENT_OK=true;go(e);});}
+document.addEventListener('visibilitychange',()=>{document.visibilityState==='hidden'?parentQuitte():parentRevient();});
+window.addEventListener('pagehide',parentQuitte);window.addEventListener('pageshow',parentRevient);
+window.__parentLock={quitte:()=>parentQuitte(),revient:()=>parentRevient(),ecran:()=>ECRAN,ok:()=>PARENT_OK};
 const SING_OK=/^(fois|temps|pays|mois|bras|souris|poids|prix|cours|corps|repas|bus|ours|tapis|os|dos|jus|virus|ananas|héros|gaz|nez|choix|voix|noix|croix|riz|fils|puits|sens|avis|pas|lis|radis|anglais|français|relais|palais|repos)$/i;
 function fixTexte(t){
   return t.replace(/(^|[^\d\s]\s|^\s*|[(«]\s?)1 ([a-zàâçéèêëîïôûœ]+)s\b(?![-'’])/gi,(m,a,w)=>SING_OK.test(w+'s')?m:`${a}1 ${w}`)
