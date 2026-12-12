@@ -1,0 +1,15 @@
+Copyright (c) 2026 Jules Berger. Tous droits réservés.
+
+Ce dépôt contient l'application « Mes jeux pédagogiques », publiée ici uniquement
+pour pouvoir être utilisée depuis un navigateur (GitHub Pages).
+
+Vous pouvez utiliser l'application en ligne à titre personnel et familial.
+Toute copie, modification, redistribution, publication ou réutilisation de tout ou
+partie du code, des textes, des jeux ou des contenus, à titre gratuit ou commercial,
+est interdite sans l'autorisation écrite préalable de l'auteur.
+
+Exceptions : les éléments de tiers gardent leur propre licence :
+- dessins Noto Emoji (Google) : licence Apache 2.0 ;
+- icônes Lucide : licence ISC ;
+- polices Atkinson Hyperlegible, Bitter, Lexend, OpenDyslexic et Playwrite : SIL Open Font
+  License 1.1 (textes dans le dossier fonts/).
