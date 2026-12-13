@@ -192,6 +192,7 @@ path.dep.hint{animation:blink .6s 5 alternate}
 .mbox{background:var(--card);border-radius:20px;padding:18px;max-width:380px;width:100%;text-align:center;box-shadow:0 8px 30px #0003}
 .big.danger{background:var(--ko);color:#fff;box-shadow:0 2px 0 #b23a33}
 body.muet .say{display:none}
+body.muet .say.indbtn{display:inline-block}
 #voixSel{font:inherit;font-size:1rem;width:100%;max-width:320px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
 .arr{display:grid;gap:4px;max-width:260px}
 .arr span{width:18px;height:18px;border-radius:50%;background:var(--accent)}
@@ -392,6 +393,8 @@ path.dep.off,path.dep.off:hover{fill:#f4efe4;opacity:.55;stroke-dasharray:6 5}
 .game .mini-p{display:block;font-size:.8rem;color:var(--sub);margin-top:2px}
 .spark-l{display:flex;gap:4px;padding:2px 6px 0}.spark-l small{flex:1;max-width:34px;text-align:center;font-size:.72rem;color:var(--sub)}
 .rcin{display:flex;gap:8px;margin:8px 0}.rcin input{flex:1;font:inherit;font-size:1.2rem;padding:10px 12px;border:2px solid var(--accent);border-radius:14px;min-height:48px;background:var(--card)}.rcin .big{flex:0 0 auto;min-width:56px}
+.indl{background:var(--card2,#F3F0E8);border-left:5px solid #ffd23f;border-radius:10px;padding:7px 10px;margin:6px 0;text-align:left;font-size:1.02rem;line-height:1.4;font-weight:600}
+.indl b{display:block;font-size:.9rem;opacity:.8}
 .indice{font-size:1.5rem;font-weight:800;letter-spacing:.06em;text-align:center;margin:6px 0;color:var(--ic)}
 #sGame .modes{flex-wrap:wrap}
 .lmuet{color:var(--sub2)}.motc{display:inline-block;text-align:center;font-size:1.6rem;font-weight:800;background:var(--tile);border-radius:12px;padding:6px 10px}
@@ -724,6 +727,7 @@ window.EMO_IC={"0️⃣":"circle-small","ℹ️":"info","↔️":"arrow-left-rig
     </div>
     <div class="addp" style="margin-top:12px">
       <b>ℹ️ Crédits</b>
+      <p class="sub" style="margin:0 0 4px" id="appVersion">Version de l’app : v85-25</p>
       <p class="sub" style="margin:0">Sons des lettres (jeu « Lire son par son ») : enregistrements de GallicAdlair81 publiés sur Pixabay (licence Pixabay), découpés, allongés et harmonisés pour l'app.<br>Polices Bitter (The Bitter Project Authors) et Atkinson Hyperlegible (Braille Institute of America) : licence SIL Open Font 1.1.<br>Icônes : Lucide (lucide.dev), licence ISC.<br>Dessins des objets des questions : Noto Emoji (Google), licence Apache 2.0 (apache.org/licenses/LICENSE-2.0).<br>Police Lexend : The Lexend Project Authors, licence SIL Open Font 1.1.<br>Police OpenDyslexic : Abbie Gonzalez, licence SIL Open Font 1.1.<br>Bruits (clap, tambour, clochette, sifflet, trompette) : fabriqués par l'app (synthèse), sans enregistrement.<br>Les autres paroles sont dites par la voix du téléphone.</p>
     </div>
   </section>
@@ -1811,6 +1815,11 @@ function gHud(){
   $('gBar').innerHTML=barreQ(Math.min(G.idx+1,tot),tot,G.mode==='levels'&&!(G.game&&G.game.paliers)?'❤️'.repeat(Math.max(0,G.lives))+'🤍'.repeat(Math.max(0,(G.livesMax||3)-G.lives)):'⭐ '+G.pts);
 }
 // ---- Réponse numérique : le nombre attendu et son unité ----
+// Indice facile des énigmes écrites (CE2) : la question repasse en 3 réponses à toucher (q.choices gardés)
+function passerEnChoix(q){if(G.q!==q||G.busy||!q.choices)return;if(q.type==='ecrire'){q.type='choice';q.ans=q.ansChoix;}delete q.mode;q.saisie=false;
+  const b=$('gBody'),rep=b&&b.querySelector('.rep');if(!rep)return;while(rep.nextSibling)rep.nextSibling.remove();rep.textContent='Réponse';
+  rep.insertAdjacentHTML('afterend',`<div class="answers wide">${q.choices.map(c=>`<button class="ans" data-v="${esc(c.v)}">${c.html}</button>`).join('')}</div>`);
+  b.querySelectorAll('.ans').forEach(x=>x.onclick=()=>gAnswer(x.dataset.v,x));}
 function numAttendu(q){const h0=String((q.choices||[]).find(c=>c.v===String(q.ans))?.html??q.ans);if(/class="fr|\//.test(h0.replace(/<\/[a-z]+>/g,'')))return null;const h=h0.replace(/<[^>]+>/g,'').trim().replace(/(\d)[\s\u202f\u00a0](?=\d{3}\b)/g,'$1');const m=h.match(/^(\d+(?:,\d+)?)\s*(cm²|m²|km²|cm|mm|km|m|kg|g|cL|mL|L|min|€|km\/h)?$/);return m?{n:m[1],u:m[2]||''}:null;}
 const nVal=t=>parseFloat(String(t).replace(/\s/g,'').replace(',','.'));
 function pave(unit,virg){
@@ -1834,15 +1843,26 @@ function gNext(){
   if(!G.list[G.idx]) G.list[G.idx]=genAdapte();
   const q=G.q=G.list[G.idx]; G.busy=false; G.hintUsed=false; gHud();
   const lec=leconDe(q);
-  $('gCard').innerHTML=`<div class="sub">${G.mode==='levels'?'Niveau '+G.level:G.mode==='test'?'Test final':(q.gt?esc(q.gt):'')}</div><div class="q">${q.q} <button class="say" id="gSay" aria-label="Écouter">🔊</button>${lec?' <button class="say" id="gHint" aria-label="Un coup de pouce">💡</button>':''}</div><div class="msg" id="gMsg"></div>`;
+  $('gCard').innerHTML=`<div class="sub">${G.mode==='levels'?'Niveau '+G.level:G.mode==='test'?'Test final':(q.gt?esc(q.gt):'')}</div><div class="q">${q.q} <button class="say" id="gSay" aria-label="Écouter">🔊</button>${lec||q.ind?' <button class="say indbtn" id="gHint" aria-label="Un indice">💡</button>':''}</div><div class="msg" id="gMsg"></div>`;
   $('gSay').onclick=()=>speak(sayQ(q)); window.__parle=()=>speak(sayQ(q)); if(String(q.vis||'').includes('bigsay'))$('gSay').classList.add('hidden');
-  if(lec) $('gHint').onclick=()=>{G.hintUsed=true;montrerLecon(lec,'💡 Un coup de pouce');};
+  G.indN=0;
+  // Indices gradués (q.ind = [difficile, moyen, facile]) : un de plus à chaque appui sur 💡, puis la leçon
+  if(q.ind) $('gHint').onclick=()=>{if(G.q!==q||G.busy)return;if(G.indN<q.ind.length){G.hintUsed=true;const k=G.indN++,t=q.ind[k];
+      // les indices s'affichent sous l'énoncé, juste avant les réponses
+      if(!$('gInd')){const d=document.createElement('div');d.id='gInd';const r=$('gBody').querySelector('.rep');r?r.before(d):$('gBody').prepend(d);}
+      $('gInd').insertAdjacentHTML('beforeend',`<div class="indl"><b>${'💡'.repeat(k+1)} Indice ${k+1} sur ${q.ind.length}</b>${t}</div>`);
+      try{$('gInd').lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}
+      if(q.ecoute||estPetit()||estDys())speak(`Indice ${k+1}. ${String(t).replace(/<[^>]+>/g,'')}`);
+      if(q.indChoix&&k===q.ind.length-1)passerEnChoix(q);
+      if(G.indN>=q.ind.length)$('gHint').setAttribute('aria-label',lec?'Revoir la leçon':'Plus d’indice');}
+    else if(lec)montrerLecon(lec,'💡 Un coup de pouce');};
+  else if(lec) $('gHint').onclick=()=>{G.hintUsed=true;montrerLecon(lec,'💡 Un coup de pouce');};
   const visV=String(q.vis||'').replace(/<(span|div)[^>]*(display:\s*none|\bhidden\b)[^>]*>[\s\S]*?<\/\1>/g,'').trim();const vis=q.vis?(visV?`<div class="vis col">${q.vis}</div>`:`<div hidden>${q.vis}</div>`):'';
   const Gq=q.g&&JEUX_G[q.g], Nq=Gq&&Gq.niveaux.find(n=>n.titre===q.n);
-  const num=(q.type==='choice'&&Gq&&Gq.saisie&&!(Nq&&Nq.choix)&&!q.noSaisie)?numAttendu(q):null;
+  const num=(q.type==='choice'&&!q.noSaisie&&(q.saisie||(Gq&&Gq.saisie&&!(Nq&&Nq.choix))))?(q.numSaisie||numAttendu(q)):null;
   if(num){
     q.mode='saisie';
-    const base=Gq.base||Gq.id, virg=num.n.includes(',')||DECIM.has(base)||!!(Nq&&Nq.virgule), auto=base==='calcul-cp'||base==='nombres';
+    const base=Gq?(Gq.base||Gq.id):'', virg=!!q.numSaisie||num.n.includes(',')||DECIM.has(base)||!!(Nq&&Nq.virgule), auto=base==='calcul-cp'||base==='nombres';
     $('gBody').innerHTML=`${vis}<div class="rep">Ta réponse</div>${pave(num.u,virg)}`;
     let t='';const draw=()=>$('gIn').textContent=t||' ';draw();
     const valider=()=>{if(!t||G.busy||G.q!==q)return;gAnswer(Math.abs(nVal(t)-nVal(num.n))<1e-9?String(q.ans):'✗'+t,null,`${t} ${num.u}`.trim());};
@@ -32185,7 +32205,7 @@ function enDevQ(L,cle,petit,nb){const d=enTire(L,cle);const lu=d[3].slice(0,(nb|
  const say=`Devinette ! ${d[0]} Qui suis-je ? Touche la bonne image.`;
  const vis=petit?`${BIGSAY}<div class="ecq">${d[0]}</div>`:enBoite(`🤔 ${d[0]}`)+enDire;
  const q=ch(petit?'🔊 Qui suis-je ?':'Qui suis-je ?',say,vis,enImg(d[1],d[2]),lu.map(x=>enImg(x[0],x[1])),d[4]||`C’est ${d[2]} ! ${d[0]}`);
- q.lireChoix=true;q.noms={[d[1]]:d[2]};lu.forEach(x=>q.noms[x[0]]=x[1]);if(petit)q.ecoute=true;return q;}
+ q.lireChoix=true;q.noms={[d[1]]:d[2]};lu.forEach(x=>q.noms[x[0]]=x[1]);if(petit)q.ecoute=true;q.sorte='dev';q.devTxt=d[0];return q;}
 
 // ---------------------------------------------------------------------
 // CHARADES : [indices, mot, morceaux (pour l'explication), leurres]
@@ -32261,7 +32281,7 @@ const EN_CH_D=[
  [['Mon premier est le contraire de « rien ».','Mon second est un terrain où l’on plante sa tente.','Mon tout est un oiseau au bec énorme et très coloré.'],'toucan','tout + camp',['toupie','corbeau']]]; // tu+kɑ̃
 function enChQ(L,cle){const c=enTire(L,cle);const lignes=c[0];
  const vis=enBoite(lignes.map(l=>`<div>${l}</div>`).join('')+`<div style="margin-top:4px;color:#e8590c">Quel est mon tout ?</div>`)+enDire;
- return enTxt('Charade : quel est le mot ?',`Charade ! ${lignes.join(' ')} Quel est mon tout ?`,vis,enCap(c[1]),c[3].map(enCap),`${c[2]} : on dit vite les morceaux et on entend « ${c[1]} » !`);}
+ return Object.assign(enTxt('Charade : quel est le mot ?',`Charade ! ${lignes.join(' ')} Quel est mon tout ?`,vis,enCap(c[1]),c[3].map(enCap),`${c[2]} : on dit vite les morceaux et on entend « ${c[1]} » !`),{sorte:'ch',lignes,morceaux:c[2]});}
 
 // ---------------------------------------------------------------------
 // DEVINETTES MALINES (un mot, deux sens) : [devinette, bonne, leurres, explication]
@@ -32304,7 +32324,7 @@ const EN_MAL_DUR=[
  ['Qu’est-ce qu’on peut casser sans jamais le toucher ?','une promesse',['un verre','une assiette'],'Quand on ne fait pas ce qu’on a promis, on dit qu’on « casse » sa promesse. Pas besoin de la toucher !'],
  ['Je commence la nuit et je finis le matin. Qui suis-je ?','la lettre N',['la lettre M','la lettre T'],'« Nuit » commence par la lettre N, et « matin » finit par la lettre N !']];
 function enMalQ(L,cle){const d=enTire(L,cle);const vis=enBoite(`🤔 ${d[0]}`)+enDire;
- return enTxt('Devinette maline',`Devinette ! ${d[0]}`,vis,enCap(d[1]),d[2].map(enCap),d[3]);}
+ return Object.assign(enTxt('Devinette maline',`Devinette ! ${d[0]}`,vis,enCap(d[1]),d[2].map(enCap),d[3]),{sorte:'mal'});}
 
 // ---------------------------------------------------------------------
 // ÉNIGMES DE LOGIQUE : [énoncé, bonne, leurres, explication]
@@ -32356,7 +32376,7 @@ const EN_LOG_DUR=[
  ['Tu as 3 bonbons. Tu en manges un tout de suite, puis un autre toutes les demi-heures. Au bout de combien de temps as-tu mangé le dernier ?','1 heure',['1 heure et demie','2 heures'],'Le premier tout de suite, le deuxième une demi-heure après, le troisième encore une demi-heure après : deux demi-heures, soit 1 heure.'],
  ['Combien de fois écrit-on le chiffre 1 quand on écrit tous les nombres de 1 à 20 ?','12',['11','10'],'Il y a 1, 10, 11 (deux fois), puis 12, 13, 14, 15, 16, 17, 18 et 19 : 1 + 1 + 2 + 8 = 12.']];
 function enLogBank(L,cle){const d=enTire(L,cle);const vis=enBoite(`🧠 ${d[0]}`)+enDire;
- return enTxt('Énigme',`Énigme ! ${d[0]}`,vis,enCap(d[1]),d[2].map(enCap),d[3]);}
+ return Object.assign(enTxt('Énigme',`Énigme ! ${d[0]}`,vis,enCap(d[1]),d[2].map(enCap),d[3]),{sorte:'log'});}
 
 // ---------------------------------------------------------------------
 // GÉNÉRATEURS
@@ -32369,8 +32389,8 @@ function enCompQ(){const E=shuffle(EN_ENF).slice(0,3);const A=pick(EN_ADJ);const
  const I=shuffle([fait(E[0],E[1]),fait(E[1],E[2])]);const leP=Math.random()<.5;
  const qq=`Qui est le plus ${leP?P[0]:M[0]} des trois ?`;const bon=leP?E[0]:E[2];
  const vis=enBoite(I.map(l=>`<div>${l}</div>`).join('')+`<div style="margin-top:4px;color:#e8590c">${qq}</div>`)+enDire;
- return ch(qq,`${I.join(' ')} ${qq}`,vis,T(bon[0]),E.filter(x=>x!==bon).map(x=>T(x[0])),
-  `Je range les trois, du plus ${P[0]} au plus ${M[0]} : ${E.map(x=>x[0]).join(', ')}. Le plus ${leP?P[0]:M[0]}, c’est ${bon[0]}.`);}
+ return Object.assign(ch(qq,`${I.join(' ')} ${qq}`,vis,T(bon[0]),E.filter(x=>x!==bon).map(x=>T(x[0])),
+  `Je range les trois, du plus ${P[0]} au plus ${M[0]} : ${E.map(x=>x[0]).join(', ')}. Le plus ${leP?P[0]:M[0]}, c’est ${bon[0]}.`),{sorte:'comp',milieu:E[1][0]});}
 // CP (facile : hier, aujourd’hui, demain) et CE1 (avant-hier, après-demain) : quel jour ?
 const EN_J=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
 const EN_REP={'-2':['Avant-hier','c’était'],'-1':['Hier','c’était'],'0':['Aujourd’hui','c’est'],'1':['Demain','ce sera'],'2':['Après-demain','ce sera']};
@@ -32385,7 +32405,7 @@ function enJourQ(dur){let a,t;
  const vis=enBoite(`📅 ${phrase}<div style="margin-top:4px;color:#e8590c">${qq}</div>`)+enDire;
  const ex=a===0?`Aujourd’hui, c’est ${EN_J[x]}. Donc ${Q2} ${EN_J[rep]}.`
   :`${A1}, ${A2} ${EN_J[x]} : donc aujourd’hui, c’est ${EN_J[auj]}.${t?` Et ${Q2} ${EN_J[rep]}.`:''}`;
- return ch(qq,`${phrase} ${qq}`,vis,T(enCap(EN_J[rep])),F.slice(0,2).map(i=>T(enCap(EN_J[i]))),ex);}
+ return Object.assign(ch(qq,`${phrase} ${qq}`,vis,T(enCap(EN_J[rep])),F.slice(0,2).map(i=>T(enCap(EN_J[i]))),ex),{sorte:'jour',aujConnu:a===0,cible:t});}
 // énigmes de calcul
 const enVisC=(ico,txt,qq)=>enBoite(`${ico} ${txt}<div style="margin-top:4px;color:#e8590c">${qq}</div>`)+enDire;
 function enCalc(ico,txt,qq,ans,cands,expl){return enNum(ans,cands,qq,`${txt} ${qq}`,enVisC(ico,txt,qq),expl);}
@@ -32441,7 +32461,7 @@ function enNumF(ans,cands,q,say,vis,expl,u){const F=[];for(const c of cands){if(
  let k=1;while(F.length<2){if(!F.includes(ans+k))F.push(ans+k);else if(ans-k>0&&!F.includes(ans-k))F.push(ans-k);k++;}
  const f=x=>fN(x)+(u?' '+(x===1?u.replace(/s$/,''):u):'');return ch(q,say,vis,T(f(ans)),F.slice(0,2).map(x=>T(f(x))),expl);}
 function enBank(L,cle,ico,qq,intro,fin){const d=enTire(L,cle);const vis=enBoite(`${ico} ${d[0]}`)+enDire;
- return enTxt(qq,`${intro} ${d[4]||d[0]}${fin?' '+fin:''}`,vis,enCap(d[1]),d[2].map(enCap),d[3]);}
+ return Object.assign(enTxt(qq,`${intro} ${d[4]||d[0]}${fin?' '+fin:''}`,vis,enCap(d[1]),d[2].map(enCap),d[3]),{sorte:'log'});}
 const enVirg=x=>String(+x.toFixed(2)).replace('.',',');
 
 // ---------- 6e : logique ----------
@@ -32617,7 +32637,7 @@ const EN4_VIT=[enFaceAFace,enPoursuite,enTrains,enMoyenne,enMouche];
 const enChance=(a,b)=>{if(!a)return 'aucune chance';if(a===b)return 'c’est sûr';const g=enPg(a,b);a/=g;b/=g;return `${a} chance${a>1?'s':''} sur ${b}`;};
 function enProbQ(ans,cands,q,say,vis,expl){const F=[],eg=(x,y)=>x[0]*y[1]===y[0]*x[1];
  for(const c of cands.concat([[1,2],[1,3],[1,6],[1,4],[2,3],[3,4],[1,12]])){if(c[1]>0&&c[0]>=0&&c[0]<=c[1]&&!eg(c,ans)&&!F.some(f=>eg(f,c)))F.push(c);}
- return enTxt(q,say,vis,enChance(...ans),F.slice(0,2).map(c=>enChance(...c)),expl);}
+ return Object.assign(enTxt(q,say,vis,enChance(...ans),F.slice(0,2).map(c=>enChance(...c)),expl),{sorte:'prob'});}
 const enSimp=(a,b)=>{const g=enPg(a,b);return g>1&&a&&a<b?`, c’est-à-dire ${enChance(a,b)}`:'';};
 const EN_DE6=[['un 6',x=>x===6],['un nombre pair',x=>x%2===0],['un multiple de 3',x=>x%3===0],['un nombre plus grand que 4',x=>x>4],['un nombre plus petit que 5',x=>x<5],
  ['un nombre plus grand que 1',x=>x>1],['un 1 ou un 2',x=>x<3],['un nombre impair',x=>x%2===1],['un 7',x=>x===7],['un nombre plus petit que 7',x=>x<7]];
@@ -32716,6 +32736,86 @@ function enDiag(){const [n,nom]=pick(EN_POLY),r=n*(n-3)/2,txt=`${enCap(nom)} est
 const EN3_DEN=[enTournoi,enChemins,enCodes,enPodium,enTenues,enAnagr,enDiag];
 
 // ---------------------------------------------------------------------
+// ---------------------------------------------------------------------
+// INDICES GRADUÉS (demande du parent du 13 décembre 2026) : 3 indices par énigme,
+//   1 = difficile (méthode), 2 = moyen (une piste ou une étape), 3 = facile (une mauvaise réponse écartée).
+//   Aucun ne donne la réponse : une phrase de l'explication n'est reprise que si elle ne contient
+//   ni la réponse (nombre ou mot) ni « C’est … », et jamais la dernière phrase.
+//   Affichés un par un par le bouton 💡 (app/base.html, gNext) ; après le 3e, 💡 ouvre la leçon.
+// ---------------------------------------------------------------------
+const enSansTag=t=>String(t||'').replace(/<[^>]+>/g,' ').replace(/[  ]/g,' ').replace(/\s+/g,' ').trim();
+const enPhr=t=>enSansTag(t).split(/(?<=[.!?…])\s+(?=[A-ZÀ-ÖØ-Ý«0-9])/).map(x=>x.trim()).filter(Boolean);
+const EN_VIDE=new Set(['les','des','une','est','que','qui','pas','par','sur','ans','son','ses','sa','mon','ton','oui','non','car','c’est','cest','elle','sont','dans','avec','pour','plus','moins','fois','tout','toutes','tous','mais']);
+function enDonne(ph,q){const P=' '+ph.toLowerCase()+' ',A=enSansTag(q.ans).toLowerCase();
+ if(/^c’est\b|^c'est\b|énigme-piège|^bravo/i.test(ph))return true;
+ const nb=A.match(/\d+(?:[ ,]\d+)*/g)||[];
+ if(nb.some(n=>new RegExp('(^|[^\\d,])'+n.replace(/ /g,' ?').replace(',','[,.]')+'(?![\\d]|[,.]\\d)').test(P)))return true;
+ const EN_NBM=['zéro',null,'deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf','vingt'];
+ if(nb.some(n=>EN_NBM[+n]&&new RegExp('(^|[^a-zà-ÿ-])'+EN_NBM[+n]+'(?![a-zà-ÿ-])').test(P)))return true;
+ const mots=A.split(/[\s’'\-,.!?]+/).filter(m=>m.length>=3&&!EN_VIDE.has(m)&&!/^\d/.test(m));
+ return mots.some(m=>m.length<5?new RegExp('(^|[^a-zà-ÿ])'+m+'(?![a-zà-ÿ])').test(P):P.includes(m.slice(0,Math.max(4,m.length-1))));}
+// première phrase de l'explication qui aide sans rien dévoiler (jamais la dernière, qui conclut)
+function enPiste(q){const S=enPhr(q.expl);for(let i=0;i<S.length-1;i++){const ph=S[i];if(ph.length>=25&&ph.length<=170&&!enDonne(ph,q))return ph;}return null;}
+function enNom(q,c){return (q.noms&&q.noms[c.v])||enSansTag(c.html)||c.v;}
+function enEcarte(q,v){const L=(q.choices||[]).filter(c=>String(c.v)!==String(q.ans));if(L.length<2)return null;
+ const c=(v!=null&&L.find(c=>String(c.v)===String(v)))||pick(L);return `Ce n’est pas ${q.sorte==='dev'?enNom(q,c):'« '+enNom(q,c)+' »'}.`;}
+function enInd(q){if(!q||q.type!=='choice'||q.ind)return q;const so=q.sorte||'calc';let I;
+ const piege=/énigme-piège/.test(q.expl||'');
+ if(so==='dev'){const S=enPhr(q.devTxt).filter(p=>!/\?$/.test(p));
+  I=['Écoute toute la devinette jusqu’au bout. Puis regarde chaque image : laquelle va avec toutes les phrases ?',
+   S.length>1?`Écoute bien cette phrase-là : « ${S[S.length-1]} »`:'Pense à chaque image : comment elle est, ce qu’elle fait, où on la trouve.',
+   enEcarte(q)||'Dis tout haut le nom de chaque image. Puis redis la devinette avec ce nom : est-ce que ça marche ?'];}
+ else if(so==='ch'){const M=String(q.morceaux||'').split(/\s*\+\s*/);
+  I=[`Ne cherche pas tout le mot d’un coup. Commence par mon premier : « ${enSansTag(q.lignes[0])} »`,
+   `Mon premier, c’est « ${M[0]} ». Trouve ${M.length>2?'les morceaux suivants':'mon second'}, puis dis les sons très vite, l’un après l’autre.`,
+   enEcarte(q)];}
+ else if(so==='mal'){I=['C’est une devinette maline : un mot a deux sens. Ne la prends pas au pied de la lettre !',
+   enPiste(q)||'Relis la question mot par mot. Quel mot pourrait vouloir dire autre chose que d’habitude ?',enEcarte(q)];}
+ else if(so==='log'){I=piege?['Lis la question très lentement, mot par mot : chaque mot compte.',
+    'Attention, c’est une énigme-piège : la réponse qui vient tout de suite n’est sans doute pas la bonne.',enEcarte(q)]
+   :['Relis l’énoncé phrase par phrase. Fais un petit dessin ou une liste avec ce que tu sais.',
+    enPiste(q)||'Essaie chaque réponse proposée : vérifie-la avec toutes les phrases de l’énoncé. Une seule marche jusqu’au bout.',enEcarte(q)];}
+ else if(so==='comp'){I=['Range les trois enfants dans l’ordre, avec tes doigts ou un petit dessin.',
+   'Un enfant est dans les deux phrases : c’est lui qui est au milieu.',enEcarte(q,q.milieu)];}
+ else if(so==='jour'){I=['Dis les jours de la semaine dans l’ordre : lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche.',
+   q.aujConnu||q.cible===0?'Hier, c’est le jour d’avant aujourd’hui ; demain, le jour d’après. Avance ou recule d’un jour à la fois, en comptant sur tes doigts.':'Commence par trouver quel jour on est aujourd’hui.',enEcarte(q)];}
+ else if(so==='prob'){I=['Compte tous les cas possibles. Est-ce qu’ils ont tous la même chance ?',
+   enPiste(q)||'Compte maintenant les cas qui conviennent, sur le nombre de cas possibles.',enEcarte(q)];}
+ else{I=['Fais un dessin ou un petit schéma de la situation. Essaie d’abord avec des nombres plus petits.',
+   enPiste(q)||'Écris ce que tu cherches, puis avance étape par étape. Attention aux pièges « un de plus » ou « un de moins ».',enEcarte(q)];}
+ q.ind=I.filter(Boolean);return q;}
+
+// ---------------------------------------------------------------------
+// RÉPONSE À ÉCRIRE (décision du parent du 13 décembre 2026) : à partir du CE2, une énigme dont la
+//   réponse est courte (un nombre, avec ou sans unité, ou un seul mot) se résout en l'écrivant :
+//   pavé numérique pour les nombres, clavier pour les mots (majuscules, accents et article ignorés,
+//   une petite faute acceptée). Les réponses en phrase et les « chances sur » restent à choisir.
+//   Indice facile : CE2 = l'énigme repasse en 3 réponses à choisir ; CM1-CM2 = 1re lettre et nombre
+//   de lettres, ou encadrement du nombre ; 6e et niveaux Expert = pas d'indice facile (2 indices).
+// ---------------------------------------------------------------------
+const EN_ECRIT=['CE2','CM1','CM2','6e','5e','4e','3e'];
+function enForme(q){if(!q||q.type!=='choice'||!q.choices||q.choices.length<3||q.sorte==='dev')return null;
+ const c=q.choices.find(c=>String(c.v)===String(q.ans));const A=enSansTag(c?c.html:q.ans);
+ const m=A.replace(/(\d)[\s  ](?=\d{3}\b)/g,'$1').match(/^(\d+(?:,\d+)?)(?:\s+([a-zéèêûôà]+(?:\/h)?))?$/i);
+ if(m)return {k:'num',n:m[1],u:m[2]||'',A};
+ const mot=A.replace(/^(un|une|le|la|les|des|du)\s+|^(l|d)[’']\s*/i,'').trim();
+ if(/^[a-zà-öø-ÿœæ-]{3,18}$/i.test(mot)&&!/^(oui|non|vrai|faux|personne|aucun|aucune|rien|jamais|toujours)$/i.test(mot))return {k:'mot',mot,A};
+ return null;}
+function enIndLettres(m){const L=[...m];return `Le mot commence par « ${L[0].toUpperCase()} » et a ${L.filter(x=>x!=='-').length} lettres : ${L.map((x,i)=>i===0?x.toUpperCase():x==='-'?'-':'_').join(' ')}`;}
+// encadrement assez large pour laisser chercher : au moins 5 d'écart entre les deux bornes
+function enEncadre(n){const v=parseFloat(String(n).replace(',','.')),w=Math.max(3,Math.round(Math.abs(v)*0.25));
+ const lo=Math.max(0,Math.floor(v)-rnd(1,w)),hi=Math.max(Math.ceil(v)+rnd(1,w),lo+5),f=x=>x.toLocaleString('fr-FR');return `La réponse est entre ${f(lo)} et ${f(hi)}.`;}
+function enEcrit(q,cl){const i=EN_ECRIT.indexOf(cl);if(!q||i<0||!q.ind)return q;
+ const sans3=i>=3;            // 6e et Expert : pas d'indice facile
+ const F=enForme(q);
+ if(!F){if(sans3)q.ind=q.ind.slice(0,2);return q;}
+ if(F.k==='num'){q.saisie=true;q.numSaisie={n:F.n,u:F.u};}
+ else{q.ansChoix=q.ans;q.type='ecrire';q.ans=F.A;q.alias=[F.mot];q.consigne=q.sorte==='ch'?'Écris le mot':'Écris ta réponse';}
+ q.ind=q.ind.slice(0,2);
+ if(i===0){q.ind.push('Voici 3 réponses possibles : choisis la bonne.');q.indChoix=true;}
+ else if(!sans3)q.ind.push(F.k==='num'?enEncadre(F.n):enIndLettres(F.mot));
+ return q;}
+
 // LE JEU : 40 niveaux, 4 par classe (GS, CP, CE1, CE2, CM1, CM2, 6e, puis Expert 1 à 3 = codes '5e', '4e', '3e')
 // ---------------------------------------------------------------------
 {const J=JEU({id:'ct-enigmes',mat:'casse',ico:'🤔',titre:'Énigmes et devinettes',desc:'Devinettes, charades et énigmes : réfléchis bien avant de répondre !',
@@ -32838,7 +32938,8 @@ const EN3_DEN=[enTournoi,enChemins,enCodes,enPodium,enTenues,enAnagr,enDiag];
   {titre:'Paradoxes',cl:'3e',lec:[1,1],gen:()=>enBank(EN3_PARA,'3par','🌀','Quelle est la bonne explication ?','Paradoxe !','Quelle est la bonne explication ?')},
   {titre:'Dénombrement',cl:'3e',lec:[3,0],gen:()=>pick(EN3_DEN)()},
   {titre:'Défi ultime',cl:'3e',lec:[3,1],gen:()=>{const r=Math.random();return r<.35?enBank(EN3_CHAMP,'3cha','🏆','Énigme','Énigme !'):r<.6?enBank(EN3_PARA,'3par','🌀','Quelle est la bonne explication ?','Paradoxe !','Quelle est la bonne explication ?'):pick(EN3_DEN)();}}]});
- J.nq=6;J.nt=6;}
+ J.nq=6;J.nt=6;
+ J.niveaux.forEach(N=>{const g=N.gen;N.gen=()=>enEcrit(enInd(g()),N.cl);});}
 
 }catch(e){console.error("MODULE v7-casse-enigmes",e);(window.__modErr=window.__modErr||[]).push("v7-casse-enigmes: "+e.message);}
 // ===== module v7-casse-simples =====
