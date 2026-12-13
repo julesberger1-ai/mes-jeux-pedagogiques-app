@@ -727,7 +727,7 @@ window.EMO_IC={"0️⃣":"circle-small","ℹ️":"info","↔️":"arrow-left-rig
     </div>
     <div class="addp" style="margin-top:12px">
       <b>ℹ️ Crédits</b>
-      <p class="sub" style="margin:0 0 4px" id="appVersion">Version de l’app : v85-26</p>
+      <p class="sub" style="margin:0 0 4px" id="appVersion">Version de l’app : v85-27</p>
       <p class="sub" style="margin:0">Sons des lettres (jeu « Lire son par son ») : enregistrements de GallicAdlair81 publiés sur Pixabay (licence Pixabay), découpés, allongés et harmonisés pour l'app.<br>Polices Bitter (The Bitter Project Authors) et Atkinson Hyperlegible (Braille Institute of America) : licence SIL Open Font 1.1.<br>Icônes : Lucide (lucide.dev), licence ISC.<br>Dessins des objets des questions : Noto Emoji (Google), licence Apache 2.0 (apache.org/licenses/LICENSE-2.0).<br>Police Lexend : The Lexend Project Authors, licence SIL Open Font 1.1.<br>Police OpenDyslexic : Abbie Gonzalez, licence SIL Open Font 1.1.<br>Bruits (clap, tambour, clochette, sifflet, trompette) : fabriqués par l'app (synthèse), sans enregistrement.<br>Les autres paroles sont dites par la voix du téléphone.</p>
     </div>
   </section>
@@ -35755,7 +35755,8 @@ try{
 //   En récompense, l'onglet 🧩 reste visible avec un cadenas ; il s'ouvre
 //   pendant 15 minutes après un test final réussi OU 3 niveaux réussis
 //   (jeux d'apprentissage, hors casse-tête et hors jeux lancés par le parent).
-//   Fermé : un petit panneau lu à voix haute invite à faire un jeu.
+//   Fermé : bouton bien visible ; au toucher, écriteau lu à voix haute « Ce qu'il te reste à faire »
+//   (n niveaux ou un test final), demande du parent du 13 décembre 2026.
 //   Clés par enfant : casse-mode ('libre' ou rien), casse-fin (fin de
 //   l'ouverture, en ms), casse-niv ({d: jour, n: niveaux réussis}).
 // =====================================================================
@@ -35768,14 +35769,20 @@ function casseNiv(pid){let o={};try{o=JSON.parse(raw.get('p:'+pid+':casse-niv','
 function casseOuvrir(pid){raw.set('p:'+pid+':casse-fin',String(Date.now()+CASSE_MIN*60000));raw.set('p:'+pid+':casse-niv',JSON.stringify({d:jour(),n:0}));}
 // panneau « les casse-tête sont ta récompense »
 function cassePanneau(){if(document.querySelector('.modal.cassepan'))return;
-  const n=casseNiv(PID),reste=Math.max(1,CASSE_NIV-n);
-  const t='Les casse-tête sont ta récompense ! Réussis d’abord un test final, ou '+(n?`encore ${reste} niveau${reste>1?'x':''}`:`${CASSE_NIV} niveaux`)+' dans tes jeux, et ils s’ouvriront pendant '+CASSE_MIN+' minutes.';
+  // écriteau « ce qu'il te reste à faire » (demande du parent du 13 décembre 2026)
+  const n=casseNiv(PID),reste=Math.max(1,CASSE_NIV-n),pl=reste>1?'x':'';
+  const t=`Les casse-tête sont ta récompense ! Pour les ouvrir, il te reste à réussir ${n?'encore ':''}${reste} niveau${pl} dans tes jeux, ou bien un test final. Ensuite, ils seront ouverts pendant ${CASSE_MIN} minutes.`;
   const d=document.createElement('div');d.className='modal cassepan';
-  d.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><div style="font-size:3rem;text-align:center">🧩🔒</div><div class="q"><b>Les casse-tête t’attendent !</b></div><p class="sub">${esc(t)}</p>${n?`<p class="sub" style="text-align:center">${'●'.repeat(Math.min(n,CASSE_NIV))}${'○'.repeat(reste)} niveaux réussis</p>`:''}<div class="nav"><button class="big ok" id="caGo">C’est parti !</button><button class="big" id="caNon">Plus tard</button></div></div>`;
+  d.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><div style="font-size:3rem;text-align:center">🧩🔒</div><div class="q"><b>Les casse-tête t’attendent !</b></div>
+    <p class="sub" style="margin-bottom:4px"><b>Ce qu’il te reste à faire :</b></p>
+    <div class="casseliste"><div class="cl1"><span class="clp">${'●'.repeat(Math.min(n,CASSE_NIV))}${'○'.repeat(reste)}</span><span>Réussir ${n?'encore ':''}<b>${reste} niveau${pl}</b> dans tes jeux${n?` (déjà ${n} aujourd’hui)`:''}</span></div>
+    <div class="clou">ou bien</div><div class="cl1"><span class="clp">🏅</span><span>Réussir <b>un test final</b></span></div></div>
+    <p class="sub" style="text-align:center">Ensuite : ${CASSE_MIN} minutes de casse-tête !</p>
+    <div class="nav"><button class="big ok" id="caGo">C’est parti !</button><button class="big" id="caNon">Plus tard</button></div></div>`;
   document.body.appendChild(d);try{speak(t);}catch(e){}
   d.querySelector('#caNon').onclick=()=>{try{stopVoix();}catch(e){}d.remove();};
   d.querySelector('#caGo').onclick=()=>{try{stopVoix();}catch(e){}d.remove();try{if(G&&G.game&&/^ct-/.test(G.game.id))go('home');}catch(e){}if(typeof lancerParcours==='function')lancerParcours();};}
-// accueil : onglet 🧩 avec cadenas, panneau au toucher, temps restant
+// accueil : bouton 🧩 bien visible (pas grisé) avec cadenas ; au toucher, l'écriteau de ce qu'il reste à faire ; temps restant
 {const dg0=drawGames;drawGames=function(){
   const ferme=PID&&casseOK()&&!casseOuvert();
   if(ferme&&raw.get('p:'+PID+':onglet','')==='casse')raw.set('p:'+PID+':onglet','');
@@ -35800,7 +35807,7 @@ function cassePanneau(){if(document.querySelector('.modal.cassepan'))return;
       if(c)c.insertAdjacentHTML('beforeend',`<p class="expl casseok" style="text-align:center;font-weight:700">🧩 Bravo, les casse-tête sont ouverts pendant ${CASSE_MIN} minutes !</p>`);
       setTimeout(()=>{try{speak('Bravo, les casse-tête sont ouverts pendant '+CASSE_MIN+' minutes !');}catch(e){}},2500);}}catch(e){console.error(e);}
   return r;};}
-(function(){const st=document.createElement('style');st.textContent='.ong.cassefermee{opacity:.6}';document.head.appendChild(st);})();
+(function(){const st=document.createElement('style');st.textContent='.casseliste{background:var(--tile);border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin:4px 0 8px}.casseliste .cl1{display:flex;gap:10px;align-items:center;padding:4px 0;font-size:1.02rem;text-align:left}.casseliste .clp{min-width:3.2em;text-align:center;color:var(--accent2);font-weight:800;letter-spacing:1px}.casseliste .clou{text-align:center;font-size:.9rem;opacity:.75;font-weight:700}';document.head.appendChild(st);})();
 window.__casse={ouvert:p=>casseOuvert(p),recomp:p=>casseRecomp(p),niv:p=>casseNiv(p),panneau:()=>cassePanneau(),drawGames:()=>drawGames(),gFinish:()=>gFinish(),seuil:(g,l,t)=>seuilPts(g,l,t)};
 
 }catch(e){console.error("MODULE v7-recompense",e);(window.__modErr=window.__modErr||[]).push("v7-recompense: "+e.message);}
