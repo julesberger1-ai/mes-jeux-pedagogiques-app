@@ -727,7 +727,7 @@ window.EMO_IC={"0️⃣":"circle-small","ℹ️":"info","↔️":"arrow-left-rig
     </div>
     <div class="addp" style="margin-top:12px">
       <b>ℹ️ Crédits</b>
-      <p class="sub" style="margin:0 0 4px" id="appVersion">Version de l’app : v85-25</p>
+      <p class="sub" style="margin:0 0 4px" id="appVersion">Version de l’app : v85-26</p>
       <p class="sub" style="margin:0">Sons des lettres (jeu « Lire son par son ») : enregistrements de GallicAdlair81 publiés sur Pixabay (licence Pixabay), découpés, allongés et harmonisés pour l'app.<br>Polices Bitter (The Bitter Project Authors) et Atkinson Hyperlegible (Braille Institute of America) : licence SIL Open Font 1.1.<br>Icônes : Lucide (lucide.dev), licence ISC.<br>Dessins des objets des questions : Noto Emoji (Google), licence Apache 2.0 (apache.org/licenses/LICENSE-2.0).<br>Police Lexend : The Lexend Project Authors, licence SIL Open Font 1.1.<br>Police OpenDyslexic : Abbie Gonzalez, licence SIL Open Font 1.1.<br>Bruits (clap, tambour, clochette, sifflet, trompette) : fabriqués par l'app (synthèse), sans enregistrement.<br>Les autres paroles sont dites par la voix du téléphone.</p>
     </div>
   </section>
@@ -1685,7 +1685,7 @@ function finishM(){
   mCard.innerHTML=`<div class="end"><div class="stars">${stars}</div><div class="q">${txt}</div><div class="msg">${mPts} bonne${mPts>1?'s':''} réponse${mPts>1?'s':''} sur ${tot}</div></div>`;
   mBox.innerHTML=`<div class="nav">${btns}</div>`;
   speak(txt.replace(/[^\p{L}\p{N}\s'!.,:]/gu,''));
-  const nx=$('mNx'); if(nx) nx.onclick=()=>showNiveau(mLevel+1);
+  const nx=$('mNx'); if(nx) nx.onclick=()=>{showNiveau(mLevel+1);const b=$('mGo');if(b)b.click();};
   const tf=$('mTf'); if(tf) tf.onclick=()=>mSetMode('test');
   $('mRt').onclick=()=>mMode==='levels'?showNiveau(mLevel):startTestM();
 }
@@ -2040,7 +2040,8 @@ function gFinish(){
   $('gBody').innerHTML=`<div class="nav">${pause?'<button class="big ok" id="gStop">🌙 J\'arrête pour aujourd\'hui, bravo !</button>':''}${btns}${revAttendent()?'<button class="big" id="gRevs">🧠 Mes révisions</button>':''}<button class="big" id="gHome2">🏠 Mes jeux</button></div>`;if($('gRevs'))$('gRevs').onclick=lancerParcours;if($('gStop'))$('gStop').onclick=()=>{go('home');setTimeout(()=>alertBox('🌙 Bravo pour aujourd\'hui ! À demain 👋'),300);};
   if(ok&&(G.mode!=='levels'||etoiles>=2)){bip('fin');confettis();} 
   speak(txt.replace(/[^\p{L}\p{N}\s'!.,:]/gu,'')+(neufs.length?' Nouveau badge !':''));
-  const nx=$('gNx'); if(nx) nx.onclick=()=>gNiveau(G.level+1);
+  // « Niveau suivant » lance directement les questions du niveau (demande du parent, 13 décembre 2026), sans repasser par l'écran « C'est parti ! »
+  const nx=$('gNx'); if(nx) nx.onclick=()=>{gNiveau(G.level+1);const b=$('gGo');if(b&&G.view==='intro'&&$('gBody').contains(b))b.click();};
   const tf=$('gTf'); if(tf) tf.onclick=()=>gSetMode('test');
   const lv=$('gLvl'); if(lv) lv.onclick=()=>gSetMode('levels');
   const gd=$('gDefi'); if(gd){const gid=G.game.id;gd.onclick=()=>lancerDefiSup(gid);setTimeout(()=>speak('Tu as tout juste ! Un défi de la classe d\'après t\'attend.'),2500);}
