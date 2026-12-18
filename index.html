@@ -727,7 +727,7 @@ window.EMO_IC={"0️⃣":"circle-small","ℹ️":"info","↔️":"arrow-left-rig
     </div>
     <div class="addp" style="margin-top:12px">
       <b>ℹ️ Crédits</b>
-      <p class="sub" style="margin:0 0 4px" id="appVersion">Version de l’app : v85-27</p>
+      <p class="sub" style="margin:0 0 4px" id="appVersion">Version de l’app : v85-28</p>
       <p class="sub" style="margin:0">Sons des lettres (jeu « Lire son par son ») : enregistrements de GallicAdlair81 publiés sur Pixabay (licence Pixabay), découpés, allongés et harmonisés pour l'app.<br>Polices Bitter (The Bitter Project Authors) et Atkinson Hyperlegible (Braille Institute of America) : licence SIL Open Font 1.1.<br>Icônes : Lucide (lucide.dev), licence ISC.<br>Dessins des objets des questions : Noto Emoji (Google), licence Apache 2.0 (apache.org/licenses/LICENSE-2.0).<br>Police Lexend : The Lexend Project Authors, licence SIL Open Font 1.1.<br>Police OpenDyslexic : Abbie Gonzalez, licence SIL Open Font 1.1.<br>Bruits (clap, tambour, clochette, sifflet, trompette) : fabriqués par l'app (synthèse), sans enregistrement.<br>Les autres paroles sont dites par la voix du téléphone.</p>
     </div>
   </section>
@@ -1143,7 +1143,7 @@ const inPool=code=>pool.includes(code);
 let geoVies=3;
 
 // ======================= DE TÊTE : citer les noms sans indice (rappel libre) =======================
-function nomNorm(s){return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/œ/g,'oe').replace(/^\s*(le|la|les|l')\s*/,'').replace(/[^a-z0-9]/g,'');}
+function nomNorm(s){return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/œ/g,'oe').replace(/^\s*(?:(?:les|le|la)[\s-]+|l['’]\s*)/,'').replace(/[^a-z0-9]/g,'');}
 function levD(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>3)return 9;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[n];}
 function nomProche(saisi,nom,alias){const a=nomNorm(saisi);if(!a)return false;return [nom].concat(alias||[]).some(x=>{const b=nomNorm(x);const tol=b.length<=4?0:b.length<=8?1:2;return a===b||levD(a,b)<=tol;});}
 const ALIAS_REG={'Provence-Alpes-Côte d\'Azur':['PACA','Provence'],'Centre-Val de Loire':['Centre'],'Auvergne-Rhône-Alpes':['Auvergne Rhône Alpes']};
@@ -1528,7 +1528,7 @@ function choice(q,say,vis,ans,min,max,step,expl,forced){
 function build(n){return {type:'build',q:`Fabrique le nombre ${n}`,say:`Fabrique le nombre ${n} avec des sacs de 10 et des billes.`,vis:'',ans:n};}
 function explain(ans){
   if(ans>=10) return `${ans}, c'est ${Math.floor(ans/10)} paquet${Math.floor(ans/10)>1?'s':''} de 10${ans%10?` et ${ans%10}`:''}.`;
-  return '';
+  return `C'est ${ans}. Compte dans l'ordre, un par un, sans sauter de nombre : le dernier nombre que tu dis, c'est la réponse.`;
 }
 
 // ---------- Écrans ----------
@@ -1991,11 +1991,11 @@ function rattrapage(){
   const tot=G.total||G.list.length,F=[...new Set(G.fautes||[])].filter(i=>G.list[i]);
   if(!F.length||F.length>3||G.pts<seuilPts(G.game,G.level,tot))return false;
   const copie=q=>{const c=Object.assign({},q);delete c.mode;if(Array.isArray(c.choices))c.choices=shuffle(c.choices.slice());return c;};
-  const n=F.length,t=n>1?`tes ${n} erreurs`:'ton erreur';
+  const n=F.length,t=n>1?`tes ${n} erreurs`:'ton erreur',tj=n>1?`mes ${n} erreurs`:'mon erreur';
   G.ratt={list:G.list,tot,pts:G.pts,err:G.err,lives:G.lives,n};
   G.view='intro';$('sG').classList.remove('jeu');$('gBar').innerHTML='';
   $('gCard').innerHTML=`<div class="q">Presque ! 💪</div><div class="sub">${G.pts} bonnes réponses sur ${tot}. Pour valider le niveau, corrige ${t} : ${n>1?'les questions ratées vont revenir':'la question ratée va revenir'}.</div>`;
-  $('gBody').innerHTML=`<div class="nav"><button class="big ok" id="gRattGo">🎯 Je corrige ${t}</button></div>`;
+  $('gBody').innerHTML=`<div class="nav"><button class="big ok" id="gRattGo">🎯 Je corrige ${tj}</button></div>`;
   speak(`Presque ! Pour valider le niveau, corrige ${t}.`);
   $('gRattGo').onclick=()=>{const L0=G.ratt.list;G.list=F.map(i=>copie(L0[i]));G.total=n;G.idx=0;G.pts=0;G.err=0;G.serieOk=0;G.lastErr=false;gNext();};
   return true;
@@ -2596,7 +2596,7 @@ function progresAll(pid){
   return L;
 }
 function dashHTML(pid){
-  let h=[];try{h=(JSON.parse(raw.get('p:'+pid+':historique','[]'))||[]).filter(x=>x.g!=='chrono');}catch(e){}
+  let h=[];try{h=(JSON.parse(raw.get('p:'+pid+':historique','[]'))||[]).filter(x=>x&&x.g&&x.g!=='chrono');}catch(e){}
   const P=progres(pid), pPct=x=>Math.round(100*x.done/x.total);
   const app=P.filter(x=>x.total>0), appMoy=app.length?Math.round(app.reduce((a,x)=>a+pPct(x),0)/app.length):0;
   const P0=P.filter(x=>x.done===0);
@@ -2998,7 +2998,7 @@ const niveauEss=(id,c)=>{c=c||classeJoueur();const T=ESS_SOCLE[c];if(T&&T.has(id
 // ---- Jeu proposé par « C'est parti ! » ----
 // Ordre : 1. petit jeu d'aide (grosse difficulté) ; 2. rattrapage doux C2 (repris aux parcours suivants jusqu'à sa validation) ; 3. jeu du moment ;
 // 4. petit jeu non validé d'une autre période ; 5. « + ». À chaque étape (v84d) : le socle non validé passe d'abord, puis les prérequis, puis le reste.
-function jeuSuivantInfo(){const c=classeJoueur(),cur=periodeDuJour(),ord=MATIERES.flatMap(M=>M.ordre),vis=jeuxVisibles().slice().sort((x,y)=>(ord.indexOf(x.id)+999)%1999-(ord.indexOf(y.id)+999)%1999).filter(g=>JEUX_G[g.id]&&!(typeof FAM_DE!=='undefined'&&FAMILLES.some(F=>F.rev===g.id))).filter(g=>!/^parents/.test(g.id)||['MS','GS'].includes(c));
+function jeuSuivantInfo(){const c=classeJoueur(),cur=periodeDuJour(),ord=MATIERES.flatMap(M=>M.ordre),vis=jeuxVisibles().slice().sort((x,y)=>(ord.indexOf(x.id)+999)%1999-(ord.indexOf(y.id)+999)%1999).filter(g=>JEUX_G[g.id]&&!(typeof FAM_DE!=='undefined'&&FAMILLES.some(F=>F.rev===g.id))).filter(g=>!/^parents/.test(g.id)||['MS','GS'].includes(c)).filter(g=>g.mat!=='casse'&&!/^ct-/.test(g.id));
   const enCours=id=>{const G2=JEUX_G[id];return G2&&store.get(id+'-test','')!=='1';};
   const pe=g=>g.per&&g.per[c],pmax=g=>Math.max(...[].concat(pe(g))),pmin=g=>Math.min(...[].concat(pe(g))),ess=g=>niveauEss(g.id,c);
   // 1. grosse difficulté : le petit jeu plus simple proposé, jusqu'à ce qu'il soit validé
@@ -4976,7 +4976,7 @@ AJ('dictee','Les mots à connaître par cœur',
 AJ('dictee','Les accents',
   F3('Écoute ta bouche',[{k:'i',label:'Accent',min:1,max:3,start:1}],s=>['é (accent aigu) : la bouche sourit, le son est fermé, comme dans « été ».','è (accent grave) : la bouche s\'ouvre plus, comme dans « mère ».','ê (accent circonflexe) : il se dit comme è, la bouche ouverte : fête, tête, rêve.'][s.i-1],
     s=>`<div class="big-n">${['😁 é','😮 è','😮 ê'][s.i-1]}</div>`),
-  F3('Où est l\'accent ?',[],s=>'Quand le e termine la syllabe, il prend un accent : é-té, é-lè-ve. Si la syllabe d\'après a un e muet, c\'est è : mè-re, pè-re. Pas d\'accent quand le e est suivi de deux consonnes ou d\'un x : merci, terre, exercice.',
+  F3('Où est l\'accent ?',[],s=>'Quand tu entends « é » ou « è » à la fin d\'une syllabe, le e prend un accent : é-té, é-lè-ve. Si la syllabe d\'après a un e muet, c\'est è : mè-re, pè-re. Pas d\'accent quand le e est suivi de deux consonnes ou d\'un x : merci, terre, exercice. Le e qu\'on entend à peine n\'a pas d\'accent : le, petit, demain.',
     s=>tabl([['é-té','fin de syllabe → é'],['mè-re','avant un e muet → è'],['mer-ci','e + 2 consonnes → pas d\'accent']])));
 AJ('dictee','Les pluriels en -x',
   F3('La comptine des 7 mots en -ou',[],s=>'Viens mon chou, mon bijou, mon joujou, sur mes genoux, et jette des cailloux à ce hibou plein de poux ! Ces 7 mots prennent un x au pluriel. Les autres mots en -ou prennent un s : des trous, des clous.',
@@ -6409,7 +6409,10 @@ document.addEventListener('pointerdown',e=>{document.querySelectorAll('.ongsel')
 
 // ---------- 2. passage de classe + historique ----------
 const titreJeu=id=>{const g=GAMES.find(x=>x.id===id);return (g&&g.titre)||(JEUX_G[id]&&JEUX_G[id].titre)||id;};
-const lireHist=id=>{try{return JSON.parse(raw.get('p:'+id+':historique','[]'))||[];}catch(e){return [];}};
+// Passages de classe : clé « historique-classes » (la clé « historique » est le journal des tests finals, base.html). Reprise des entrées rangées par erreur dans « historique » avant la v85-28.
+const lireHist=id=>{const K='p:'+id+':historique-classes',K0='p:'+id+':historique';let h=[];try{h=JSON.parse(raw.get(K,'[]'))||[];}catch(e){h=[];}
+  try{const h0=JSON.parse(raw.get(K0,'[]'))||[];const cl=h0.filter(e=>e&&!e.g&&('vers' in e||'de' in e));if(cl.length){h=h.concat(cl).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));raw.set(K,JSON.stringify(h));raw.set(K0,JSON.stringify(h0.filter(e=>e&&e.g)));}}catch(e){}
+  return h.filter(e=>e&&typeof e==='object');};
 const fmtDate=d=>{const m=/^(\d+)-(\d+)-(\d+)$/.exec(d||'');return m?`${m[3]}/${m[2]}/${m[1]}`:(d||'');};
 const instantane=id=>{const pre='p:'+id+':',defis=[],tests=[];
   try{Object.keys(localStorage).filter(k=>k.startsWith(pre)).forEach(k=>{const n=k.slice(pre.length),v=localStorage.getItem(k);
@@ -6418,7 +6421,7 @@ const instantane=id=>{const pre='p:'+id+':',defis=[],tests=[];
   return {defis,tests};};
 const changerClasse=(id,vers)=>{const l=players(),p=l.find(x=>x.id===id);if(!p||(p.classe||'')===(vers||''))return;
   const h=lireHist(id),s=instantane(id);h.push({de:p.classe||'',vers:vers||'',date:jour(),defis:s.defis,tests:s.tests});
-  raw.set('p:'+id+':historique',JSON.stringify(h));p.classe=vers||'';savePlayers(l);};
+  raw.set('p:'+id+':historique-classes',JSON.stringify(h));p.classe=vers||'';savePlayers(l);};
 const confirmerClasse=(id,vers)=>{const p=players().find(x=>x.id===id);if(!p)return;const d=document.createElement('div');d.className='modal';
   d.innerHTML=`<div class="mbox"><div class="q">Passer ${esc(p.nom)} en ${vers||'« toutes les classes »'} ?</div><p class="sub">Les jeux proposés vont changer. Les progrès sont gardés et l'historique de ${esc(p.nom)} est enregistré.</p><div class="nav"><button class="big ok" id="clY">Oui</button><button class="big" id="clN">Non</button></div></div>`;
   document.body.appendChild(d);d.querySelector('#clN').onclick=()=>{d.remove();drawMenu();};d.querySelector('#clY').onclick=()=>{changerClasse(id,vers);d.remove();drawMenu();};};
@@ -6431,7 +6434,7 @@ drawMenu=function(){dm.apply(this,arguments);
     const nx=CLASSE_SUIV[pp.classe];let tail=r;
     if(nx){const u=document.createElement('div');u.className='prow-up';u.innerHTML=`<button data-up="${pp.id}">⬆️ Passer en ${nx}</button>`;r.appendChild(u);u.querySelector('button').onclick=()=>confirmerClasse(pp.id,nx);}
     const H=lireHist(pp.id),dt=document.createElement('details');dt.className='hist';
-    dt.innerHTML=`<summary>📜 Historique de ${esc(pp.nom)}${H.length?` (${H.length})`:''}</summary>`+(H.length?H.slice().reverse().map(e=>`<div class="he"><b>${e.de||'Toutes classes'} ➜ ${e.vers||'Toutes classes'}</b> · ${fmtDate(e.date)}<br>${e.tests.length} petit${e.tests.length>1?'s':''} jeu${e.tests.length>1?'x':''} validé${e.tests.length>1?'s':''} (test final)${e.defis.length?`<ul>${e.defis.map(x=>`<li>${x.res==='parfait'?'🌟🚀 parfait':'⭐🚀 réussi'} · ${esc(x.titre)}</li>`).join('')}</ul>`:'<br><small>Aucun défi réussi.</small>'}</div>`).join(''):'<p class="sub" style="margin:6px 0">Aucun changement de classe pour l\'instant.</p>');
+    dt.innerHTML=`<summary>📜 Historique de ${esc(pp.nom)}${H.length?` (${H.length})`:''}</summary>`+(H.length?H.slice().reverse().map(e0=>{const e=Object.assign({tests:[],defis:[]},e0);if(!Array.isArray(e.tests))e.tests=[];if(!Array.isArray(e.defis))e.defis=[];return `<div class="he"><b>${e.de||'Toutes classes'} ➜ ${e.vers||'Toutes classes'}</b> · ${fmtDate(e.date)}<br>${e.tests.length} petit${e.tests.length>1?'s':''} jeu${e.tests.length>1?'x':''} validé${e.tests.length>1?'s':''} (test final)${e.defis.length?`<ul>${e.defis.map(x=>`<li>${x.res==='parfait'?'🌟🚀 parfait':'⭐🚀 réussi'} · ${esc(x.titre)}</li>`).join('')}</ul>`:'<br><small>Aucun défi réussi.</small>'}</div>`;}).join(''):'<p class="sub" style="margin:6px 0">Aucun changement de classe pour l\'instant.</p>');
     r.after(dt);});
 };}
 
@@ -13476,7 +13479,7 @@ const CHAINE_ALI=[
  ['Du lait au fromage',['🐄 L’éleveur trait les vaches','🚛 Le lait est transporté jusqu’à la fromagerie','🧀 On fait cailler le lait et on le moule','⏳ Le fromage s’affine dans une cave','🛒 On achète le fromage']],
  ['De la tomate au ketchup',['🌱 On plante les tomates','🍅 On récolte les tomates mûres','🏭 À l’usine, on les cuit et on les écrase','🫙 On ajoute sucre et vinaigre, puis on met en bouteille','🛒 On achète le ketchup']],
  ['Du raisin au jus de raisin',['🍇 Les vendanges : on récolte le raisin','🏭 On presse le raisin','🧃 On met le jus en bouteille','🚛 Un camion livre les magasins','🛒 On achète le jus']]];
-const PROD_MONDE=[['☕ le café','🇧🇷 Brésil'],['🫘 le cacao','🇨🇮 Côte d’Ivoire'],['🍚 le riz','🇨🇳 Chine'],['🌸 la vanille','🇲🇬 Madagascar'],['🫒 l’huile d’olive','🇪🇸 Espagne'],['🍌 la banane','🇮🇳 Inde']];
+const PROD_MONDE=[['☕ le café','🇧🇷 Brésil'],['🫘 le cacao','🇨🇮 Côte d’Ivoire'],['🌽 le maïs','🇺🇸 États-Unis'],['🌸 la vanille','🇲🇬 Madagascar'],['🫒 l’huile d’olive','🇪🇸 Espagne'],['🍌 la banane','🇮🇳 Inde']];
 JEU({id:'geo-cm-se-nourrir-cm1',mat:'geo',ico:'🍽️',titre:'Se nourrir dans le monde',desc:'Ce qu’on mange, les inégalités, du champ à l’assiette',bravo:'tu sais comment le monde se nourrit',
  cl:['CM1'],lecons:[
   G_L('🌍','Manger dans le monde',[
@@ -13486,7 +13489,7 @@ JEU({id:'geo-cm-se-nourrir-cm1',mat:'geo',ico:'🍽️',titre:'Se nourrir dans l
   G_L('🚜','Du champ à l’assiette',[
    F3('La chaîne',[{k:'e',label:'Exemple',min:0,max:CHAINE_ALI.length-1,start:0,show:v=>CHAINE_ALI[v][0]}],s=>CHAINE_ALI[s.e][1].map((x,i)=>`${i+1}. ${x}`).join('<br>'),s=>G_BIG(CHAINE_ALI[s.e][1].map(x=>x.split(' ')[0]).join('→'))),
    G_FT('Brut ou transformé','• Un produit <b>brut</b> (non transformé) sort directement du champ, de l’élevage ou de la pêche : pomme, lait, blé, œuf, poisson frais.<br>• Un produit <b>transformé</b> a été fabriqué à partir de produits bruts : pain, yaourt, chocolat, chips.',G_BIG('🌾 → 🍞')),
-   G_FT('Qui produit quoi ?','Certains pays sont les premiers producteurs mondiaux : le Brésil pour le café, la Côte d’Ivoire pour le cacao, la Chine pour le riz, Madagascar pour la vanille, l’Espagne pour l’huile d’olive, l’Inde pour la banane.',G_BIG('☕🇧🇷 🫘🇨🇮 🍚🇨🇳'))])],
+   G_FT('Qui produit quoi ?','Certains pays sont les premiers producteurs mondiaux : le Brésil pour le café, la Côte d’Ivoire pour le cacao, les États-Unis pour le maïs, Madagascar pour la vanille, l’Espagne pour l’huile d’olive, l’Inde pour la banane.',G_BIG('☕🇧🇷 🫘🇨🇮 🍚🇨🇳'))])],
  niveaux:[
   {titre:'L’aliment de base',lec:[0,0],gen:()=>{const s=shuffle(ALI_BASE.slice()).slice(0,4);return G_REL('Relie chaque aliment de base au pays où il est très consommé.',s.map(a=>[a[0],a[1]]),ALI_BASE.map(a=>`${a[0].replace(/^\S+\s/,'')} : ${a[1].replace(/^\S+\s/,'')}`).join(' ; ')+'.',G_ROW(s.map(a=>a[0].split(' ')[0])));}},
   {titre:'Riche ou insuffisante ?',lec:[0,1],gen:()=>{const t=G_TRI('Dans ce pays, la ration alimentaire est-elle riche ou insuffisante pour beaucoup d’habitants ?',[['r','🍽️ Ration très riche'],['s','⚠️ Beaucoup de sous-alimentation']],BANQ_RATION,4,'Les pays riches (Amérique du Nord, Europe) ont une ration très riche. Haïti, Madagascar, la Somalie, le Yémen, la Centrafrique comptent beaucoup de personnes sous-alimentées.');t.items.forEach(i=>{const f=i.html.split(' ')[0];i.html=f+' '+NOMS_PAYS[f];});return t;}},
@@ -20965,7 +20968,7 @@ const msQEnvers=()=>{const w=pick(MS_ENV),o=shuffle(MS_ENV.filter(x=>x!==w&&x[2]
 const MS_CHG=[['gâteau','🎂','gâ','ba','bateau','⛵'],['bateau','⛵','ba','gâ','gâteau','🎂'],['château','🏰','châ','gâ','gâteau','🎂'],['château','🏰','châ','ba','bateau','⛵'],
  ['gâteau','🎂','gâ','châ','château','🏰'],['bateau','⛵','ba','châ','château','🏰'],['marteau','🔨','mar','man','manteau','🧥'],['manteau','🧥','man','mar','marteau','🔨'],
  ['lapin','🐰','la','sa','sapin','🎄'],['sapin','🎄','sa','la','lapin','🐰'],['moto','🏍️','mo','pho','photo','📷'],['photo','📷','pho','mo','moto','🏍️'],
- ['canard','🦆','ca','re','renard','🦊'],['renard','🦊','re','ca','canard','🦆'],['cadeau','🎁','ca','ba','bateau','⛵'],['cadeau','🎁','ca','gâ','gâteau','🎂'],['bateau','⛵','ba','ca','cadeau','🎁'],['gâteau','🎂','gâ','ca','cadeau','🎁']];
+ ['canard','🦆','ca','re','renard','🦊'],['renard','🦊','re','ca','canard','🦆']];
 const MS_CHG_IMG={bateau:'⛵',gâteau:'🎂',château:'🏰',cadeau:'🎁',marteau:'🔨',manteau:'🧥',lapin:'🐰',sapin:'🎄',moto:'🏍️',photo:'📷',canard:'🦆',renard:'🦊',chapeau:'🎩',robot:'🤖'};
 const msQChange=()=>{const w=pick(MS_CHG);const pool=Object.keys(MS_CHG_IMG).filter(m=>m!==w[4]&&m!==w[0]);const autre=pick(pool);const o=[[w[0],w[1]],[autre,MS_CHG_IMG[autre]]];const noms=shuffle([w[4],w[0],autre]);
   return ch('🔁 Change le début du mot',`Écoute : ${w[0]}. Je change le début : à la place de ${w[2]}, je mets ${w[3]}. Quel mot j'obtiens : ${msListe(noms)} ?`,msBig(w[1]+' ➜ ❓'),msE(w[4],w[5]),o.map(x=>msE(x[0],x[1])),
